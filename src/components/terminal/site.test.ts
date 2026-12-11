@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Project } from "../../lib/projects.ts";
-import { LINKS } from "./content.ts";
+import { EXPERIENCE, LINKS } from "./content.ts";
 import { HOME, lookup, type DirNode, type FsNode } from "./fs.ts";
 import { renderMarkdown } from "./markdown.ts";
 import { siteTree } from "./site.ts";
@@ -90,8 +90,8 @@ function hrefs(path: string): string[] {
     .flatMap((r) => (r.href ? [r.href] : []));
 }
 
-test("home holds the bio, the contact card, the projects and the résumé", () => {
-  assert.deepEqual(names("~"), ["about.md", "contact.md", "projects", "resume.pdf"]);
+test("home holds the bio, the contact card, the experience, the projects and the résumé", () => {
+  assert.deepEqual(names("~"), ["about.md", "contact.md", "experience.md", "projects", "resume.pdf"]);
 });
 
 test("home is /Users/daniel, and nothing else is above it", () => {
@@ -202,6 +202,17 @@ test("about.md is readable: it renders to text under a title bar", () => {
   assert.ok(rows.length > 4);
 });
 
+test("experience.md lists every role in content.ts, in its order: the place, the role and when", () => {
+  const expected = ["# Experience", "", ...EXPERIENCE.map((r) => `- **${r.place}** ${r.title} · ${r.when}`), ""].join("\n");
+  assert.equal(source("experience.md"), expected);
+  assert.equal(source("experience.md", siteTree(REPOS, { ...SITE, pages: [] })), expected);
+  assert.equal(at("experience.md").mtime, SITE.builtAt);
+});
+
+test("about.md sends the reader to experience.md", () => {
+  assert.match(source("about.md"), /^Run `cat experience\.md` for the roles, explore projects in `projects\/`/m);
+});
+
 // ---- where the shell is the whole page ------------------------------------------
 
 const PAGES = [
@@ -216,7 +227,7 @@ function wholeSource(path: string): string {
 }
 
 test("where the shell is the whole page, home also holds the sitemap", () => {
-  assert.deepEqual(names("~", WHOLE), ["about.md", "contact.md", "projects", "resume.pdf", "sitemap.md"]);
+  assert.deepEqual(names("~", WHOLE), ["about.md", "contact.md", "experience.md", "projects", "resume.pdf", "sitemap.md"]);
 });
 
 test("there, projects holds an index of the projects beside their directories", () => {
@@ -265,7 +276,7 @@ test("the sitemap lists each page with its path and what it is", () => {
 });
 
 test("every file of the whole-page tree still renders in cells, for a host that has only those", () => {
-  for (const path of ["projects/README.md", "contact.md", "sitemap.md"]) {
+  for (const path of ["projects/README.md", "contact.md", "experience.md", "sitemap.md"]) {
     assert.ok(renderMarkdown(wholeSource(path), 40).length > 2, path);
   }
 });

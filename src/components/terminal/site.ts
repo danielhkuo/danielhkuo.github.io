@@ -3,7 +3,7 @@
 
 import type { Project } from "../../lib/projects.ts";
 import { bareUrl, contactLinks, formatDay, nestMarkdown, projectFacts } from "../../lib/site-content.ts";
-import { EMAIL, LINKS, PROFILE } from "./content.ts";
+import { EMAIL, EXPERIENCE, LINKS, PROFILE } from "./content.ts";
 import { HOME, dir, file, type DirNode } from "./fs.ts";
 import type { PageLink, SiteInfo } from "./types";
 
@@ -21,8 +21,16 @@ ${PROFILE.title}.
 - **Location** ${PROFILE.location}
 - **Building** ${PROFILE.building}
 
-Explore projects in \`projects/\` (or run \`work\`), check \`cat contact.md\` to get in touch, or \`open resume.pdf\`.
+Run \`cat experience.md\` for the roles, explore projects in \`projects/\` (or run \`work\`), check \`cat contact.md\` to get in touch, or \`open resume.pdf\`.
 `;
+
+/** The roles, newest first, as content.ts lists them. */
+const EXPERIENCE_MD = [
+  "# Experience",
+  "",
+  ...EXPERIENCE.map((r) => `- **${r.place}** ${r.title} · ${r.when}`),
+  "",
+].join("\n");
 
 const CONTACT = `# Contact
 
@@ -95,11 +103,11 @@ function sitemap(pages: readonly PageLink[]): string {
 }
 
 /**
- * The filesystem: /Users/daniel holding the bio, the contact card, the
- * résumé, and a directory per project, named by its slug. A project's
- * directory opens its repository, or its link when it has none, and is dated
- * by that repository's last update when GitHub gave one; everything else is
- * dated by the build.
+ * The filesystem: /Users/daniel holding the bio, the contact card,
+ * experience.md, the résumé, and a directory per project, named by its slug.
+ * A project's directory opens its repository, or its link when it has none,
+ * and is dated by that repository's last update when GitHub gave one;
+ * everything else is dated by the build.
  *
  * Given the site's other pages (`site.pages`: the minimal version, and the
  * abbey's terminal in /world), the tree also holds what the minimal version
@@ -125,6 +133,7 @@ export function siteTree(projects: readonly Project[], site: SiteInfo): DirNode 
     const home = dir(HOME[1], built, [
       file("about.md", built, { text: ABOUT }),
       file("contact.md", built, { text: CONTACT }),
+      file("experience.md", built, { text: EXPERIENCE_MD }),
       dir("projects", updated, repos, REPOSITORIES),
       file("resume.pdf", built, { size: site.resumeBytes, url: LINKS.resume }),
     ]);
@@ -135,6 +144,7 @@ export function siteTree(projects: readonly Project[], site: SiteInfo): DirNode 
   const home = dir(HOME[1], built, [
     file("about.md", built, { text: ABOUT }),
     file("contact.md", built, { text: contactCard() }),
+    file("experience.md", built, { text: EXPERIENCE_MD }),
     dir("projects", updated, [index, ...repos], REPOSITORIES),
     file("resume.pdf", built, { size: site.resumeBytes, url: LINKS.resume }),
     file("sitemap.md", built, { text: sitemap(site.pages) }),

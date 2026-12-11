@@ -5,7 +5,7 @@
 // everything, project by project. Pure, with no React, so `node --test` runs
 // it as it is.
 
-import { EMAIL, LINKS, PROFILE } from "../components/terminal/content.ts";
+import { EMAIL, EXPERIENCE, LINKS, PROFILE } from "../components/terminal/content.ts";
 import type { Project } from "./projects.ts";
 import {
   SITE_PAGES,
@@ -104,7 +104,7 @@ function projectSection(p: Project): string[] {
   return [...blocks.join("\n\n").split("\n"), ""];
 }
 
-/** Everything: the profile, the contacts, each project in full, every page, and how to read the site. */
+/** Everything: the profile, the experience, the contacts, each project in full, every page, and how to read the site. */
 export function agentsMd(projects: readonly Project[]): string {
   const lines = [
     ...lead(),
@@ -115,6 +115,10 @@ export function agentsMd(projects: readonly Project[]): string {
     `- Name: ${PROFILE.name}`,
     `- Title: ${PROFILE.title}`,
     ...profileFacts().map((f) => `- ${f.label}: ${f.value}`),
+    "",
+    "## Experience",
+    "",
+    ...EXPERIENCE.map((role) => `- ${role.place}: ${role.title} · ${role.when}`),
     "",
     "## Contact",
     "",
