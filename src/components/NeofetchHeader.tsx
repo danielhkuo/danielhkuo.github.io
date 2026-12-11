@@ -6,6 +6,7 @@ import { EMAIL, LINKS, PROFILE, WORLD_COMMAND, WORLD_LINES } from "@/components/
 import { promptFor } from "@/components/terminal/shell";
 import { Lights, ProxyIcon } from "@/components/terminal/WindowChrome";
 import ReturnKey from "@/components/title/ReturnKey";
+import { DESK_QUERY } from "@/components/title/phone/phone";
 import type { HeaderProject } from "./headerProjects.ts";
 
 export type { HeaderProject };
@@ -135,13 +136,16 @@ export default function NeofetchHeader({
 
             <div className="nf-grid">
               <div className="nf-face">
+                {/* The header is the desktop title's: the preload is the desktop's alone, and the image is lazy, so
+                    a phone, which holds this HTML hidden, never fetches it. On a desktop the preload has it ready. */}
+                <link rel="preload" as="image" href="/headshot.webp" media={DESK_QUERY} fetchPriority="high" />
                 <Image
                   src="/headshot.webp"
                   alt={PROFILE.name}
                   width={200}
                   height={200}
                   sizes="(max-width: 639px) 128px, 200px"
-                  priority
+                  loading="lazy"
                 />
                 <p className="nf-face-path">~/.face</p>
               </div>

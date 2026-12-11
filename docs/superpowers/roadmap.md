@@ -239,6 +239,23 @@ Last updated 2026-11-21.
   as is the Codex's name, which its illuminated initial split ("E mpty-state-repo"). Notes, and what still needs a real
   Safari or iPhone: `research/2026-11-19-webkit-pass.md`. The minimal version's WebKit tests are two more projects of
   it (`minimal-phone`, `minimal-desktop`, in `e2e/minimal/`), on the one Playwright (1.65.1).
+- **The phone title, V10** (2026-12-10, `world/phone-title`, Opus with Cursor, on the owner's "Yes, build it"). After
+  twenty variations (local `world/phone-variations`, compared on a private artifact), the owner picked V10, "Ink
+  tiles", with the name in New York bold. It is the phone side of `/` (spec `specs/2026-12-10-phone-title-rework-design.md`,
+  section 0; plan `plans/2026-12-10-phone-title-v10.md`). The name and blurb G stand on white plates. Four ink
+  tiles carry the old flower: Read, Projects, Contact and Terminal. Below them are the world link ("Launch the world")
+  and agents.md, all over the living-ascii loop of the world, drawn from data (a 38 KB still, then 391 KB of motion
+  after load and a quiet second).
+  - **Motion.** On the first load in a tab the plates slide in and the ways in rise from below (0.57 s). Presses spring
+    back on `linear()`, from the pointer and from Space and Enter. A tapped tile's ink grows to the screen in three hard
+    steps while the next page loads. Terminal grows into the tap-to-run terminal, revived from the old `/minimal`, full
+    screen behind a history entry. Nothing fades, and reduced motion turns it all off.
+  - **Weight on a phone.** `/` downloads 248 KB before the loop's motion, from 712 KB, and 639 KB in all.
+    - `DeskTitle` fetches the desktop title's code only where it shows, linking its stylesheets itself.
+    - A postbuild step (`scripts/phone-preloads.ts`) gives `/`'s font and image preloads the desktop query.
+    - WebKit, which loads the face of every element round the phone side, gets the system face there.
+    - A loop frame costs 1.2 ms (p95) under 4× CPU throttle.
+  - **Tests:** `e2e/site/phone-{weight,motion,terminal}.spec.ts` and the unit tests beside the code.
 
 ## Next: the world comes alive
 
@@ -355,7 +372,8 @@ land-ship are live only. `npm run world:live -- --view moments` draws each one. 
 - ~~**Title menu.**~~ Built 2026-11-20 as the site's terminal over the world (see Done); the rose-window design is
   set aside.
 - **Minimal version: what's left.** On a phone the abbey's "Open the terminal" lands here, where there is no shell
-  now: point it elsewhere or rename it (`Flight.tsx`, and the name of the mobile suite's test). A pass on a real
+  now: point it elsewhere or rename it (`Flight.tsx`, and the name of the mobile suite's test). The phone title's
+  Terminal tile (2026-12-10) is a shell it could open instead. A pass on a real
   iPhone and on iOS 27. (The title's link and the window growing into it are built, and the old home page is gone.
   `ContactForm.tsx` and `ProjectCard.tsx` are no longer on any page.)
 - **Seasons**: not from the clock (settled 2026-11-18), and the lore that laid the months out as places is set aside.

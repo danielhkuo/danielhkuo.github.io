@@ -1,15 +1,26 @@
+import { statSync } from "node:fs";
+import path from "node:path";
 import type { Metadata } from "next";
+import { PROFILE } from "@/components/terminal/content";
 import PhoneTitle from "@/components/title/phone/PhoneTitle";
-import { PHONE_DEFAULT, PHONE_TAGLINE, phoneEntries } from "@/components/title/phone/copy";
-import { startBytes } from "../world/startBytes";
+import { loadProjects } from "@/lib/projects";
+import { otherPages } from "@/lib/site-content";
 
 export const metadata: Metadata = {
   title: "Phone title · Daniel Kuo",
   robots: { index: false },
 };
 
-// The phone's title screen on its own noindex bench (mobile spec 2), until the front door takes it together with the
-// desktop title through PhoneSwitch: the page a phone will open on, with the minimal version first.
-export default function PhoneTitleBench() {
-  return <PhoneTitle entries={phoneEntries(startBytes() / 1_000_000)} tagline={PHONE_TAGLINE} selected={PHONE_DEFAULT} />;
+// The phone's title screen on its own noindex bench, at any width: the page a phone opens on `/`, through PhoneSwitch.
+export default async function PhoneTitleBench() {
+  const projects = await loadProjects();
+  const shell = {
+    projects,
+    site: {
+      builtAt: new Date().toISOString(),
+      resumeBytes: statSync(path.join(process.cwd(), "public", "Daniel-Kuo-Resume.pdf")).size,
+      pages: otherPages("/"),
+    },
+  };
+  return <PhoneTitle name={PROFILE.name} shell={shell} />;
 }

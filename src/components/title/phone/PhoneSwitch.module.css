@@ -18,3 +18,14 @@
     display: none;
   }
 }
+
+/* WebKit fetches the face of every element round the phone side, words or none (the theme's display: contents
+   wrapper too), so on a phone the side and everything holding it are in the system's face: the phone title uses no web
+   font, and nothing loads one. */
+@media (max-width: 699px), (pointer: coarse) and (max-height: 499px) {
+  :global(body):has(.phone),
+  :global(body) :global(*):has(.phone),
+  .phone {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  }
+}
