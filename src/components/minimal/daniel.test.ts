@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { EMAIL, EXPERIENCE, LINKS, PROFILE } from "../terminal/content.ts";
 import type { Project } from "../../lib/projects.ts";
 import { contactLinks, otherPages } from "../../lib/site-content.ts";
-import { COLUMNS, danielTxt, labelWidth, lineNumbers, nameWidth, plainText, type Link } from "./daniel.ts";
+import { COLUMNS, danielTxt, labelWidth, lineNumbers, nameWidth, plainText, type Link, type Section } from "./daniel.ts";
 
 const repo = (over: Partial<Project>): Project => ({
   slug: "zeta-tool",
@@ -38,6 +38,13 @@ const REPOS = [
 ];
 const PAGES = otherPages("/minimal");
 
+/** PROJECTS, wherever it sits. EXPERIENCE is the first section. */
+function projectsSection(projects: readonly Project[]): Section {
+  const section = danielTxt(projects, PAGES).sections.find((s) => s.id === "projects");
+  assert.ok(section);
+  return section;
+}
+
 test("the file opens on the name and the title, from content.ts", () => {
   const doc = danielTxt(REPOS, PAGES);
   assert.equal(doc.name, PROFILE.name);
@@ -54,7 +61,7 @@ test("every profile fact is a labelled row, every label padded to one column", (
 });
 
 test("a project is its name, linked to its repository, with its language beside it and under it its summary, description and link", () => {
-  const [zeta, alpha] = danielTxt(REPOS, PAGES).sections[0].entries ?? [];
+  const [zeta, alpha] = projectsSection(REPOS).entries ?? [];
   assert.equal(zeta.key, "zeta-tool");
   assert.deepEqual(zeta.name, { text: "zeta-tool", href: "https://github.com/danielhkuo/zeta-tool" });
   assert.equal(zeta.note, "TypeScript");
@@ -71,13 +78,10 @@ test("a project is its name, linked to its repository, with its language beside 
 
 test("a project with no repository is named by a link to its link; one with neither is named in plain text", () => {
   const [site, novel] =
-    danielTxt(
-      [
-        repo({ slug: "site", name: "Site", repo: null, repoUrl: null, link: "https://example.com/site", github: null }),
-        repo({ slug: "novel", name: "Novel", summary: "In drafts", repo: null, repoUrl: null, github: null }),
-      ],
-      PAGES,
-    ).sections[0].entries ?? [];
+    projectsSection([
+      repo({ slug: "site", name: "Site", repo: null, repoUrl: null, link: "https://example.com/site", github: null }),
+      repo({ slug: "novel", name: "Novel", summary: "In drafts", repo: null, repoUrl: null, github: null }),
+    ]).entries ?? [];
   assert.deepEqual(site.name, { text: "Site", href: "https://example.com/site" });
   // The name is the link, so no line under it repeats it.
   assert.ok(!site.lines.some((l) => typeof l !== "string"));
@@ -98,7 +102,7 @@ test("in the file a project's name is padded to its column, and what is under it
 
 test("every project is listed, in the order given, however many there are", () => {
   const nine = Array.from({ length: 9 }, (_, i) => repo({ slug: `p${i}`, name: `Project ${i}`, order: i }));
-  const entries = danielTxt(nine, PAGES).sections[0].entries ?? [];
+  const entries = projectsSection(nine).entries ?? [];
   assert.deepEqual(
     entries.map((e) => e.key),
     nine.map((p) => p.slug),
@@ -106,9 +110,9 @@ test("every project is listed, in the order given, however many there are", () =
 });
 
 test("a name column fits its longest name and four spaces, and is 20 at the least", () => {
-  const short = danielTxt(REPOS, PAGES).sections[0];
+  const short = projectsSection(REPOS);
   assert.equal(nameWidth(short), 20);
-  const long = danielTxt([repo({ name: "a-very-long-repository-name" })], PAGES).sections[0];
+  const long = projectsSection([repo({ name: "a-very-long-repository-name" })]);
   assert.equal(nameWidth(long), "a-very-long-repository-name".length + 4);
 });
 
@@ -122,7 +126,7 @@ test("a long summary wraps at 80 columns, under its indent", () => {
 });
 
 test("without projects, PROJECTS points at GitHub instead", () => {
-  const projects = danielTxt([], PAGES).sections[0];
+  const projects = projectsSection([]);
   assert.equal(projects.entries, undefined);
   const link = projects.note?.find((piece): piece is Link => typeof piece !== "string");
   assert.deepEqual(link, { text: "github.com/danielhkuo", href: LINKS.github });
