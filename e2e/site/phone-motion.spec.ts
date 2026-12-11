@@ -32,6 +32,16 @@ test.describe("the phone title's motion", { tag: "@phone" }, () => {
     expect(await animations(page)).toEqual([]);
   });
 
+  test("the title coming back after the terminal does not arrive again", async ({ page }) => {
+    await page.goto("/");
+    await page.waitForTimeout(900);
+    await tile(page, "terminal").click();
+    await expect(page.getByRole("region", { name: "Terminal" })).toBeVisible();
+    await page.goBack();
+    await expect(tile(page, "read")).toBeVisible();
+    expect(await animations(page)).toEqual([]);
+  });
+
   test("with reduced motion nothing moves: no arrival, and presses have no transition", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");

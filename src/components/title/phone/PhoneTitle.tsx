@@ -31,6 +31,9 @@ const Shell = lazy(loadShell);
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** How long the arrival takes, with room to spare (PhoneTitle.module.css: the last rise ends at 570 ms). */
+const ARRIVAL_MS = 700;
+
 // The press: the CSS styles [data-down].
 const press = {
   onPointerDown: (e: PointerEvent<HTMLElement>) => {
@@ -78,6 +81,16 @@ export default function PhoneTitle({ name }: { name: string }) {
   const opening = useRef(0);
   const terminalTile = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
+
+  // The arrival plays once a page: once it is over the head script's flag comes off, so the title coming back after the
+  // terminal stands still. Only where the title shows: a desktop's own intro reads the same flag.
+  const root = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const html = document.documentElement;
+    if (html.dataset.intro !== "play" || !root.current || root.current.getClientRects().length === 0) return;
+    const done = window.setTimeout(() => delete html.dataset.intro, ARRIVAL_MS);
+    return () => window.clearTimeout(done);
+  }, []);
 
   // Back from the next page through the bfcache shows the title as it was left, so the growth comes off.
   useEffect(() => {
@@ -147,7 +160,7 @@ export default function PhoneTitle({ name }: { name: string }) {
     : undefined;
 
   return (
-    <main className={styles.root}>
+    <main ref={root} className={styles.root}>
       <PhoneLoop />
       <h1 className={styles.name} data-plate="">
         {name}
