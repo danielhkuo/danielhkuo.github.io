@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
+import { PROFILE } from "@/components/terminal/content";
 import PhoneTitle from "@/components/title/phone/PhoneTitle";
-import { PHONE_DEFAULT, PHONE_TAGLINE, phoneEntries } from "@/components/title/phone/copy";
-import { startBytes } from "../world/startBytes";
 
 export const metadata: Metadata = {
   title: "Phone title · Daniel Kuo",
   robots: { index: false },
 };
 
-// The phone's title screen on its own noindex bench (mobile spec 2), until the front door takes it together with the
-// desktop title through PhoneSwitch: the page a phone will open on, with the minimal version first.
+// The phone's title screen on its own noindex bench, at any width: the page a phone opens on `/`, through PhoneSwitch.
 export default function PhoneTitleBench() {
-  return <PhoneTitle entries={phoneEntries(startBytes() / 1_000_000)} tagline={PHONE_TAGLINE} selected={PHONE_DEFAULT} />;
+  return <PhoneTitle name={PROFILE.name} />;
 }

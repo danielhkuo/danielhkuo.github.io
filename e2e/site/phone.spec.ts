@@ -228,7 +228,7 @@ test.describe("a phone held sideways", { tag: "@phone" }, () => {
   }
 });
 
-test("the phone's title sets every word at 16 px or more", { tag: "@phone" }, async ({ page }) => {
+test("the phone's title sets every word at 17 px or more", { tag: "@phone" }, async ({ page }) => {
   const size = page.viewportSize();
   test.skip(!size || size.width >= 700, "phones only");
   await page.goto("/");
@@ -246,5 +246,5 @@ test("the phone's title sets every word at 16 px or more", { tag: "@phone" }, as
     return out;
   });
   expect(sizes.length).toBeGreaterThan(0);
-  for (const s of sizes) expect(s.px, `"${s.text}"`).toBeGreaterThanOrEqual(16);
+  for (const s of sizes) expect(s.px, `"${s.text}"`).toBeGreaterThanOrEqual(17);
 });

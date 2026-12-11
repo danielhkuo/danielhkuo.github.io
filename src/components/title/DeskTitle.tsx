@@ -7,6 +7,16 @@
 
 import { lazy, Suspense, type ComponentProps } from "react";
 import { PHONE_QUERY } from "./phone/phone";
+// The desktop title's styles and its face ship with the page, as they did before its code went lazy, so a desktop's
+// first paint is styled before the code arrives. desk.test.ts holds this list to the title's import graph.
+import "../../app/world/fonts";
+import "../../app/world/card.module.css";
+import "../../app/world/codex.module.css";
+import "../../app/world/flight.module.css";
+import "../../app/world/mobile.module.css";
+import "../../app/world/options.module.css";
+import "../../app/world/sound.module.css";
+import "./title.module.css";
 
 type TitleProps = ComponentProps<typeof import("./Title").default>;
 type TitleModule = typeof import("./Title");

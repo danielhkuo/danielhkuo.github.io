@@ -9,8 +9,9 @@ test.describe("pages", () => {
     expect(res?.status()).toBe(200);
     // Both titles are in the document; CSS shows one. The name that is on screen is the one this checks.
     await expect(page.getByText("Daniel Kuo").filter({ visible: true }).first()).toBeVisible();
-    // Desktop text is the terminal's own mono. The phone title is set in IM Fell. Adventor is the other pages'
-    // display face, so it stays unloaded here; Libron is only the body rule, which an engine may or may not fetch.
+    // Desktop text is the terminal's own mono, and Adventor is the other pages' display face, so it stays unloaded
+    // here; Libron is only the body rule, which an engine may or may not fetch. The phone title is set in the
+    // system's faces, so on a phone no web font loads at all.
     const fonts = await page.evaluate(async () => {
       await document.fonts.ready;
       const status: Record<string, string> = {};
@@ -25,7 +26,7 @@ test.describe("pages", () => {
     const phone = await page.evaluate(
       () => window.matchMedia("(max-width: 699px), (pointer: coarse) and (max-height: 499px)").matches,
     );
-    if (phone) expect(fonts["IM Fell English"]).toBe("loaded");
+    if (phone) for (const [family, status] of Object.entries(fonts)) expect(status, family).toBe("unloaded");
     else expect(fonts.adventor).toBe("unloaded");
   });
 

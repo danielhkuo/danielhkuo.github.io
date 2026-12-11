@@ -1,185 +1,204 @@
-// The phone's own title screen (mobile spec 2): "a page of an illuminated book". A small rose window heads the page,
-// then the name, an inked rule, and the ways in as a short contents page. The minimal version, the whole site as plain
-// text on one page, leads and is preselected, so a phone gets it first; flying is the second choice. Plain links,
-// so it reads as a list to a screen reader and works without JavaScript. Game layer: hand-drawn SVG and CSS, not
-// Astryx.
+"use client";
+
+// The phone's title screen (spec 2026-12-10, section 0: V10, "Ink tiles"). The name and the blurb on white plates,
+// four ink tiles with the old flower, the world link and the agents link, all over the living-ascii loop. Presses show
+// from the pointer at once (iOS holds :active back) and from Space and Enter; a tapped tile's ink grows to the screen
+// while the next page loads. Game layer: hand-drawn SVG and CSS, not Astryx.
 
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { PROFILE } from "../../terminal/content";
-import { fell } from "../../../app/world/fonts";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+} from "react";
+import { COPY, TILES, type PhoneTile } from "./copy";
+import { GROW_MS, insetsOf, plainClick, type Insets } from "./leave";
+import { Flower, Turn } from "./symbols";
 import styles from "./PhoneTitle.module.css";
 
-export interface PhoneEntry {
-  id: string;
-  label: string;
-  /** The few words set beside the label. */
-  hint: string;
-  href: string;
-  /** A line under a lead entry. */
-  meta?: string;
-  /** Drawn as a large card rather than a row. */
-  lead?: boolean;
-  /** Shows the turn-your-phone mark: the flight is played sideways. */
-  sideways?: boolean;
-}
+const isKey = (e: KeyboardEvent<HTMLElement>) => e.key === " " || e.key === "Enter";
 
-export interface PhoneTitleProps {
-  entries: readonly PhoneEntry[];
-  /** Shown under the name. */
-  tagline: string;
-  /** The entry selected as the page opens: the minimal version. */
-  selected: string;
-}
+// The terminal's phone view: fetched on the first tap of Terminal, so the title's first paint never waits for it.
+const loadShell = () => import("./shell/PhoneShell");
+const Shell = lazy(loadShell);
 
-/** A true quatrefoil about (cx, cy): four equal lobes of radius r, meeting in cusps. */
-function foilPath(cx: number, cy: number, r: number): string {
-  const arc = (x: number, y: number) => `A${r} ${r} 0 1 1 ${cx + x} ${cy + y}`;
-  return `M${cx - r} ${cy - r}${arc(r, -r)}${arc(r, r)}${arc(-r, r)}${arc(-r, -r)}Z`;
-}
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** A quatrefoil bullet, filled vermilion on the selected entry and while pressed. */
-function Quatrefoil() {
-  return (
-    <svg className={styles.foil} viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-      <path d={foilPath(8, 8, 3)} />
-      <circle className={styles.foilEye} cx="8" cy="8" r="1.1" />
-    </svg>
-  );
-}
+// The press: the CSS styles [data-down].
+const press = {
+  onPointerDown: (e: PointerEvent<HTMLElement>) => {
+    e.currentTarget.dataset.down = "";
+  },
+  onPointerUp: (e: PointerEvent<HTMLElement>) => {
+    delete e.currentTarget.dataset.down;
+  },
+  onPointerCancel: (e: PointerEvent<HTMLElement>) => {
+    delete e.currentTarget.dataset.down;
+  },
+  onPointerLeave: (e: PointerEvent<HTMLElement>) => {
+    delete e.currentTarget.dataset.down;
+  },
+  onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
+    if (!isKey(e)) return;
+    e.currentTarget.dataset.down = "";
+    // A link has no Space of its own (the page would scroll): it presses as a button does, on the key's release.
+    if (e.key === " " && e.currentTarget instanceof HTMLAnchorElement) e.preventDefault();
+  },
+  onKeyUp: (e: KeyboardEvent<HTMLElement>) => {
+    if (!isKey(e)) return;
+    delete e.currentTarget.dataset.down;
+    if (e.key === " " && e.currentTarget instanceof HTMLAnchorElement) e.currentTarget.click();
+  },
+  onBlur: (e: { currentTarget: HTMLElement }) => {
+    delete e.currentTarget.dataset.down;
+  },
+};
 
-/** The inked rule under the name, with a lozenge at its middle and a bead either side. */
-function Rule() {
-  return (
-    <svg className={styles.rule} viewBox="0 0 120 8" aria-hidden="true" focusable="false">
-      <path d="M4 4H49M71 4H116" />
-      <path className={styles.ruleMark} d="M60 0.8l3.2 3.2-3.2 3.2-3.2-3.2z" />
-      <circle className={styles.ruleBead} cx="53" cy="4" r="1.2" />
-      <circle className={styles.ruleBead} cx="67" cy="4" r="1.2" />
-    </svg>
-  );
-}
-
-/** The tailpiece that closes the page: three small quatrefoils on a short rule. */
-function Tailpiece() {
-  return (
-    <svg className={styles.tail} viewBox="0 0 120 14" aria-hidden="true" focusable="false">
-      <path className={styles.tailRule} d="M14 7H40M80 7H106" />
-      <path className={styles.tailFoil} d={foilPath(49, 7, 1.8)} />
-      <path className={styles.tailFoilMid} d={foilPath(60, 7, 2.6)} />
-      <path className={styles.tailFoil} d={foilPath(71, 7, 1.8)} />
-    </svg>
-  );
-}
-
-/** A phone upright, a turning arrow, and the phone on its side: the flight is held sideways. */
-function Turn() {
-  return (
-    <svg className={styles.turn} viewBox="0 -2 36 18" aria-hidden="true" focusable="false">
-      <rect x="1" y="1" width="8.5" height="14" rx="1.6" />
-      <rect x="20" y="6.5" width="15" height="8.5" rx="1.6" />
-      <path className={styles.turnArrow} d="M11.5 4.5Q17 -0.5 24 3.5m0 0l-3.3-.2M24 3.5l-1.4-2.9" />
-    </svg>
-  );
-}
-
-/** A small boss at each corner of a lead card, where its inner rule turns. */
-function Corners() {
+function TileFace({ tile }: { tile: PhoneTile }) {
   return (
     <>
-      {[styles.tl, styles.tr, styles.bl, styles.br].map((at) => (
-        <svg key={at} className={`${styles.corner} ${at}`} viewBox="0 0 12 12" aria-hidden="true" focusable="false">
-          <path d={foilPath(6, 6, 2.3)} />
-        </svg>
-      ))}
+      <Flower className={styles.flower} />
+      <span className={styles.label}>{tile.label}</span>
     </>
   );
 }
 
-/**
- * A small rose window as the page's headpiece: twelve pointed lights round a quatrefoil eye, a roundel in each
- * spandrel, in a stained-glass wash under inked tracery. Church-built ornament only.
- */
-export function RoseHeadpiece() {
-  const twelfths = Array.from({ length: 12 }, (_, i) => i * 30);
-  return (
-    <svg className={styles.rose} viewBox="0 0 120 120" aria-hidden="true" focusable="false">
-      <circle className={styles.roseStone} cx="60" cy="60" r="57" />
-      {twelfths.map((a, i) => (
-        <g key={a} transform={`rotate(${a} 60 60)`}>
-          {/* A light: a lancet widening from the eye to a pointed head at the rim. */}
-          <path className={i % 2 ? styles.roseTeal : styles.roseGold} d="M57 43.3L52.7 28A13.5 13.5 0 0 1 60 16A13.5 13.5 0 0 1 67.3 28L63 43.3Q60 42.6 57 43.3Z" />
-          <g transform="rotate(15 60 60)">
-            <circle className={styles.roseRed} cx="60" cy="13.6" r="2.9" />
-          </g>
-        </g>
-      ))}
-      <circle className={styles.roseEye} cx="60" cy="60" r="14" />
-      <path className={styles.roseCentre} d={foilPath(60, 60, 4.6)} />
-      <circle className={styles.roseBoss} cx="60" cy="60" r="1.9" />
-      <circle className={styles.roseRim} cx="60" cy="60" r="57" />
-      <circle className={styles.roseRim} cx="60" cy="60" r="52.5" />
-    </svg>
-  );
-}
+export default function PhoneTitle({ name }: { name: string }) {
+  // The growth over the page while it leaves, from the tapped tile's box; none at rest.
+  const [growth, setGrowth] = useState<Insets | null>(null);
+  // The terminal, open full screen in the title's place.
+  const [shell, setShell] = useState(false);
+  const opening = useRef(0);
+  const terminalTile = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
 
-function Entry({ entry, on }: { entry: PhoneEntry; on: boolean }): ReactNode {
-  const face = (
-    <>
-      {entry.lead ? <Corners /> : null}
-      <Quatrefoil />
-      <span className={styles.words}>
-        <span className={styles.label}>{entry.label}</span>
-        <span className={styles.vh}>, </span>
-        {entry.lead ? null : <span className={styles.leader} aria-hidden="true" />}
-        <em className={styles.hint}>{entry.hint}</em>
-        {entry.meta ? (
-          <span className={styles.meta}>
-            {entry.sideways ? (
-              <Turn />
+  // Back from the next page through the bfcache shows the title as it was left, so the growth comes off.
+  useEffect(() => {
+    const shown = (e: PageTransitionEvent) => {
+      if (e.persisted) setGrowth(null);
+    };
+    window.addEventListener("pageshow", shown);
+    return () => window.removeEventListener("pageshow", shown);
+  }, []);
+
+  // Opening the terminal pushed a history entry, so Back closes it, as its own Close does (by going back).
+  useEffect(() => {
+    const back = () => {
+      window.clearTimeout(opening.current);
+      setShell(false);
+      setGrowth(null);
+    };
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, []);
+
+  // When the terminal closes, the focus goes back to its tile.
+  useEffect(() => {
+    if (shell) {
+      wasOpen.current = true;
+      return;
+    }
+    if (!wasOpen.current) return;
+    wasOpen.current = false;
+    terminalTile.current?.focus();
+  }, [shell]);
+
+  const grow = (e: MouseEvent<HTMLElement>) => {
+    if (!plainClick(e) || reducedMotion()) return;
+    setGrowth(insetsOf(e.currentTarget.getBoundingClientRect(), window.innerWidth, window.innerHeight));
+  };
+
+  const openShell = (e: MouseEvent<HTMLElement>) => {
+    void loadShell();
+    window.history.pushState({ ...window.history.state, phoneShell: true }, "");
+    if (reducedMotion()) {
+      setShell(true);
+      return;
+    }
+    grow(e);
+    // The terminal takes the screen once the ink has filled it.
+    opening.current = window.setTimeout(() => setShell(true), GROW_MS);
+  };
+
+  if (shell) {
+    return (
+      <main className={styles.shell}>
+        <Suspense fallback={<div className={styles.ink} aria-hidden="true" />}>
+          <Shell onClose={() => window.history.back()} />
+        </Suspense>
+      </main>
+    );
+  }
+
+  const growthStyle = growth
+    ? ({
+        "--top": `${growth.top}px`,
+        "--right": `${growth.right}px`,
+        "--bottom": `${growth.bottom}px`,
+        "--left": `${growth.left}px`,
+      } as CSSProperties)
+    : undefined;
+
+  return (
+    <main className={styles.root}>
+      <h1 className={styles.name} data-plate="">
+        {name}
+      </h1>
+      <p className={styles.blurb} data-plate="">
+        {COPY.blurb}
+      </p>
+      <nav aria-label="Ways in" className={styles.nav}>
+        <div className={styles.grid}>
+          {TILES.map((tile) =>
+            tile.href === null ? (
+              <button
+                key={tile.id}
+                ref={terminalTile}
+                type="button"
+                className={styles.tile}
+                data-tile={tile.id}
+                data-plate=""
+                onClick={openShell}
+                {...press}
+              >
+                <TileFace tile={tile} />
+              </button>
             ) : (
-              <span className={styles.pilcrow} aria-hidden="true">
-                ¶
-              </span>
-            )}
-            {entry.meta}
+              <Link
+                key={tile.id}
+                href={tile.href}
+                prefetch={false}
+                className={styles.tile}
+                data-tile={tile.id}
+                data-main={tile.main ? "" : undefined}
+                data-plate=""
+                onClick={grow}
+                {...press}
+              >
+                <TileFace tile={tile} />
+              </Link>
+            ),
+          )}
+        </div>
+        <a href={COPY.world.href} className={styles.world} data-plate="" onClick={grow} {...press}>
+          <Turn className={styles.turn} />
+          <span className={styles.worldText}>
+            <span className={styles.worldLabel}>{COPY.world.label}</span>
+            <span className={styles.worldLine}>{COPY.world.line}</span>
+            <span className={styles.worldSmall}>{COPY.world.small}</span>
           </span>
-        ) : null}
-      </span>
-    </>
-  );
-  const cls = `${entry.lead ? styles.card : styles.row} ${on ? styles.on : ""}`;
-  // A page of this app is reached without a reload; a file (/agents.md) or a deep link loads whole.
-  return /^\/[\w-]*$/.test(entry.href) ? (
-    <Link className={cls} href={entry.href} aria-current={on ? "true" : undefined}>
-      {face}
-    </Link>
-  ) : (
-    <a className={cls} href={entry.href} aria-current={on ? "true" : undefined}>
-      {face}
-    </a>
-  );
-}
-
-export default function PhoneTitle({ entries, tagline, selected }: PhoneTitleProps) {
-  return (
-    <main className={`${styles.root} ${fell.variable}`}>
-      <header className={styles.head}>
-        <RoseHeadpiece />
-        <h1 className={styles.name}>{PROFILE.name}</h1>
-        <Rule />
-        <p className={styles.tagline}>{tagline}</p>
-      </header>
-      <nav className={styles.menu} aria-label="Ways in">
-        <ul className={styles.list}>
-          {entries.map((e) => (
-            <li key={e.id} className={e.lead ? styles.leadItem : styles.rowItem}>
-              <Entry entry={e} on={e.id === selected} />
-            </li>
-          ))}
-        </ul>
+        </a>
+        <a href={COPY.agents.href} className={styles.agents} data-plate="" {...press}>
+          {COPY.agents.label}
+        </a>
       </nav>
-      <Tailpiece />
+      {growth ? <div className={styles.growth} style={growthStyle} aria-hidden="true" data-growth="" /> : null}
     </main>
   );
 }

@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "postbuild": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/phone-preloads.ts",
     "start": "next start",
     "lint": "eslint",
     "contrast": "node scripts/check-contrast.mjs",

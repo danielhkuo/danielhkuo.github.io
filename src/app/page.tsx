@@ -3,12 +3,11 @@ import path from "node:path";
 import type { Metadata } from "next";
 import PhoneTitle from "@/components/title/phone/PhoneTitle";
 import PhoneSwitch from "@/components/title/phone/PhoneSwitch";
-import { PHONE_DEFAULT, PHONE_TAGLINE, phoneEntries } from "@/components/title/phone/copy";
 import { headerProjects } from "@/components/headerProjects";
+import { PROFILE } from "@/components/terminal/content";
 import DeskTitle from "@/components/title/DeskTitle";
 import { loadProjects } from "@/lib/projects";
 import { otherPages } from "@/lib/site-content";
-import { startBytes } from "./world/startBytes";
 import { worldProps } from "./world/worldProps";
 
 export const metadata: Metadata = {
@@ -25,7 +24,7 @@ export default async function Home() {
   const resumeBytes = statSync(path.join(process.cwd(), "public", "Daniel-Kuo-Resume.pdf")).size;
 
   return (
-    <PhoneSwitch phone={<PhoneTitle entries={phoneEntries(startBytes() / 1_000_000)} tagline={PHONE_TAGLINE} selected={PHONE_DEFAULT} />}>
+    <PhoneSwitch phone={<PhoneTitle name={PROFILE.name} />}>
       <DeskTitle
         world={worldProps(projects)}
         header={headerProjects(projects)}
