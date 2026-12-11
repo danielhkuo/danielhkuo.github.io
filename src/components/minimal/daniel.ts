@@ -6,7 +6,7 @@
 
 import type { Project } from "../../lib/projects.ts";
 import { bareUrl, contactLinks, profileFacts, type SitePage } from "../../lib/site-content.ts";
-import { PROFILE } from "../terminal/content.ts";
+import { EXPERIENCE, PROFILE } from "../terminal/content.ts";
 
 /** The file nano has open. */
 export const FILE_NAME = "daniel.txt";
@@ -75,11 +75,16 @@ function paragraphs(body: string): string[] {
 }
 
 /**
- * The file's content: the profile from content.ts, the projects, the ways to get in touch and the site's other
- * pages. With no projects, PROJECTS points at GitHub.
+ * The file's content: the profile from content.ts, the experience, the projects, the ways to get in touch and the
+ * site's other pages. With no projects, PROJECTS points at GitHub.
  */
 export function danielTxt(projects: readonly Project[], pages: readonly PageLink[]): Daniel {
   const github = contactLinks().find((c) => c.label === "GitHub");
+  const experience: Section = {
+    id: "experience",
+    heading: "EXPERIENCE",
+    entries: EXPERIENCE.map((role) => ({ key: role.place, name: role.place, note: role.when, lines: [role.title] })),
+  };
   const repos: Section = { id: "projects", heading: "PROJECTS" };
   if (projects.length) {
     repos.entries = projects.map((p) => {
@@ -103,6 +108,7 @@ export function danielTxt(projects: readonly Project[], pages: readonly PageLink
     title: `${PROFILE.title}.`,
     facts: profileFacts(),
     sections: [
+      experience,
       repos,
       {
         id: "contact",

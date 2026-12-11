@@ -196,7 +196,7 @@ test("cd with two arguments is zsh's substitution, which has nothing to substitu
 
 test("ls lists what is in the working directory", () => {
   assert.deepEqual(shell().run("ls"), {
-    out: ["about.md        contact.md      projects/       resume.pdf"],
+    out: ["about.md        contact.md      experience.md   projects/       resume.pdf"],
     errs: [],
   });
 });
@@ -209,7 +209,7 @@ test("ls follows cd", () => {
 });
 
 test("ls fits its columns to the window", () => {
-  assert.deepEqual(shell(30).run("ls").out, ["about.md", "contact.md", "projects/", "resume.pdf"]);
+  assert.deepEqual(shell(30).run("ls").out, ["about.md", "contact.md", "experience.md", "projects/", "resume.pdf"]);
 });
 
 test("ls reports a missing path as an error, not as output", () => {

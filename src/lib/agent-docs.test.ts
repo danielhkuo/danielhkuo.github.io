@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { EMAIL, LINKS, PROFILE } from "../components/terminal/content.ts";
+import { EMAIL, EXPERIENCE, LINKS, PROFILE } from "../components/terminal/content.ts";
 import { agentsMd, llmsTxt } from "./agent-docs.ts";
 import type { Project } from "./projects.ts";
 import { SITE_PAGES } from "./site-content.ts";
@@ -244,4 +244,15 @@ test("agents.md gives the address of every page on the site", () => {
   for (const page of SITE_PAGES) {
     assert.ok(md.includes(`https://danielhkuo.github.io${page.path}`), page.path);
   }
+});
+
+test("agents.md lists the experience after the profile: every role's place, title and when, in content.ts's order", () => {
+  const md = agentsMd(PROJECTS);
+  assert.deepEqual(section(md, "Experience"), ["", ...EXPERIENCE.map((r) => `- ${r.place}: ${r.title} · ${r.when}`), ""]);
+  assert.ok(md.indexOf("## Profile") < md.indexOf("## Experience"));
+  assert.ok(md.indexOf("## Experience") < md.indexOf("## Contact"));
+});
+
+test("llms.txt, the short index of links, leaves the experience to agents.md", () => {
+  assert.ok(!llmsTxt(PROJECTS).includes("## Experience"));
 });

@@ -12,8 +12,8 @@ test.describe("with JavaScript off", () => {
   test("the page has one h1, the name, and a heading in plain caps for each section", async ({ page }) => {
     await openMinimal(page, { live: false });
     await expect(page.locator("h1")).toHaveText([PROFILE.name]);
-    await expect(page.locator("h2")).toHaveText(["PROJECTS", "CONTACT", "ELSEWHERE"]);
-    for (const id of ["projects", "contact", "elsewhere"]) {
+    await expect(page.locator("h2")).toHaveText(["EXPERIENCE", "PROJECTS", "CONTACT", "ELSEWHERE"]);
+    for (const id of ["experience", "projects", "contact", "elsewhere"]) {
       await expect(page.locator(`section[aria-labelledby=${id}] h2#${id}`), id).toHaveCount(1);
     }
   });
@@ -73,7 +73,7 @@ test.describe("with JavaScript off", () => {
     await page.locator(".nano-keys").getByRole("button", { name: "Go To Line" }).click();
     expect(await isOpen(goTo(page))).toBe(true);
     const links = goTo(page).getByRole("link");
-    await expect(links).toHaveText([/1\s*Daniel Kuo$/, /\d+\s*PROJECTS$/, /\d+\s*CONTACT$/, /\d+\s*ELSEWHERE$/]);
+    await expect(links).toHaveText([/1\s*Daniel Kuo$/, /\d+\s*EXPERIENCE$/, /\d+\s*PROJECTS$/, /\d+\s*CONTACT$/, /\d+\s*ELSEWHERE$/]);
     for (const href of await links.evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? ""))) {
       await expect(page.locator(href), href).toHaveCount(1);
     }
