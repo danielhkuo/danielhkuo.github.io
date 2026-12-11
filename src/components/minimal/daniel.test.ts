@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { EMAIL, LINKS, PROFILE } from "../terminal/content.ts";
+import { EMAIL, EXPERIENCE, LINKS, PROFILE } from "../terminal/content.ts";
 import type { Project } from "../../lib/projects.ts";
 import { contactLinks, otherPages } from "../../lib/site-content.ts";
 import { COLUMNS, danielTxt, labelWidth, lineNumbers, nameWidth, plainText, type Link } from "./daniel.ts";
@@ -147,10 +147,11 @@ test("ELSEWHERE is every other page of the site, each a link with its summary un
   assert.ok(!PAGES.some((p) => p.path === "/minimal"), "the page does not list itself");
 });
 
-test("the sections are PROJECTS, CONTACT and ELSEWHERE, in that order", () => {
+test("the sections are EXPERIENCE, PROJECTS, CONTACT and ELSEWHERE, in that order", () => {
   assert.deepEqual(
     danielTxt(REPOS, PAGES).sections.map((s) => [s.id, s.heading]),
     [
+      ["experience", "EXPERIENCE"],
       ["projects", "PROJECTS"],
       ["contact", "CONTACT"],
       ["elsewhere", "ELSEWHERE"],
@@ -165,7 +166,7 @@ test("Go To Line's numbers point at the name and at each heading in the file", (
     const marks = lineNumbers(doc);
     assert.deepEqual(
       marks.map((m) => m.id),
-      ["top", "projects", "contact", "elsewhere"],
+      ["top", "experience", "projects", "contact", "elsewhere"],
     );
     for (const mark of marks) assert.equal(lines[mark.line - 1], mark.label, mark.id);
   }
@@ -173,8 +174,34 @@ test("Go To Line's numbers point at the name and at each heading in the file", (
 
 test("two blank lines come before each heading and one after it, as in the mock", () => {
   const lines = plainText(danielTxt(REPOS, PAGES));
-  for (const heading of ["PROJECTS", "CONTACT", "ELSEWHERE"]) {
+  for (const heading of ["EXPERIENCE", "PROJECTS", "CONTACT", "ELSEWHERE"]) {
     const at = lines.indexOf(heading);
     assert.deepEqual(lines.slice(at - 2, at + 2), ["", "", heading, ""], heading);
   }
+});
+
+test("EXPERIENCE lists every role in content.ts, in its order: the place, when beside it, the role under it", () => {
+  for (const projects of [REPOS, []]) {
+    const experience = danielTxt(projects, PAGES).sections.find((s) => s.id === "experience");
+    assert.deepEqual(
+      experience?.entries,
+      EXPERIENCE.map((r) => ({ key: r.place, name: r.place, note: r.when, lines: [r.title] })),
+    );
+  }
+});
+
+test("in the file a role reads as a project does: the place and when on one line, the role indented under it", () => {
+  const doc = danielTxt(REPOS, PAGES);
+  const lines = plainText(doc);
+  const section = doc.sections.find((s) => s.id === "experience");
+  assert.ok(section);
+  const width = nameWidth(section);
+  let from = lines.indexOf("EXPERIENCE");
+  for (const role of EXPERIENCE) {
+    const at = lines.indexOf(role.place.padEnd(width) + role.when, from);
+    assert.ok(at > from, role.place);
+    assert.equal(lines[at + 1], `    ${role.title}`, role.place);
+    from = at;
+  }
+  assert.ok(from < lines.indexOf("PROJECTS"), "every role comes before PROJECTS");
 });

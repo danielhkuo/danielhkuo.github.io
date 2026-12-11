@@ -13,12 +13,29 @@ export const LINKS = {
 /** The bio: the header's `neofetch` table, the shell's `neofetch`, and ~/about.md. */
 export const PROFILE = {
   name: "Daniel Kuo",
-  title: "Full-stack product builder & team architect",
-  previously: "Summer Analyst @ Goldman Sachs AWM",
+  title: "Incoming Software Engineer @ Two Sigma",
+  previously: "Goldman Sachs AWM, PROS",
   school: "Rice University · CS",
   location: "Houston, TX",
   building: "AI products, self-hosted systems, and developer tools",
 } as const;
+
+/** One role: where, what Daniel does or did there, and when ("Incoming" until it starts). */
+export interface Role {
+  place: string;
+  title: string;
+  when: string;
+}
+
+/** The roles, newest first: /minimal's EXPERIENCE, the shell's ~/experience.md and agents.md read this list. */
+export const EXPERIENCE: readonly Role[] = [
+  { place: "Two Sigma", title: "Software Engineer", when: "Incoming" },
+  { place: "Rice University", title: "Teaching assistant, Computer Systems (COMP 321)", when: "2027" },
+  { place: "Goldman Sachs", title: "Summer Analyst, Asset and Wealth Management", when: "2026" },
+  { place: "Y Combinator", title: "YCSS 26, live action role play", when: "2026" },
+  { place: "PROS", title: "Software Engineer Intern, Pricing Optimizer (GSO)", when: "2025" },
+  { place: "NASA", title: "Software Developer (SUITS), spacesuit analytics", when: "2023–2024" },
+];
 
 /** One line for each of the five interests. The quest and the Codex read this list. */
 export const INTERESTS: readonly { key: string; line: string }[] = [
