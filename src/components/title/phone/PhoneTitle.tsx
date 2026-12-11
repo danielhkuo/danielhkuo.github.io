@@ -17,6 +17,8 @@ import {
   type MouseEvent,
   type PointerEvent,
 } from "react";
+import type { SiteInfo } from "@/components/terminal/types";
+import type { Project } from "@/lib/projects";
 import { COPY, TILES, type PhoneTile } from "./copy";
 import { GROW_MS, insetsOf, plainClick, type Insets } from "./leave";
 import { Flower, Turn } from "./symbols";
@@ -69,7 +71,14 @@ function TileFace({ tile }: { tile: PhoneTile }) {
   );
 }
 
-export default function PhoneTitle({ name }: { name: string }) {
+export default function PhoneTitle({
+  name,
+  shell: term,
+}: {
+  name: string;
+  // `shell` is already the open flag below. The prop keeps its name for the page.
+  shell: { projects: Project[]; site: SiteInfo };
+}) {
   // The growth over the page while it leaves, from the tapped tile's box; none at rest.
   const [growth, setGrowth] = useState<Insets | null>(null);
   // The terminal, open full screen in the title's place.
@@ -130,7 +139,7 @@ export default function PhoneTitle({ name }: { name: string }) {
     return (
       <main className={styles.shell}>
         <Suspense fallback={<div className={styles.ink} aria-hidden="true" />}>
-          <Shell onClose={() => window.history.back()} />
+          <Shell onClose={() => window.history.back()} projects={term.projects} site={term.site} />
         </Suspense>
       </main>
     );
