@@ -22,14 +22,12 @@ export default async function Home() {
   const projects = await loadProjects();
   const builtAt = new Date().toISOString();
   const resumeBytes = statSync(path.join(process.cwd(), "public", "Daniel-Kuo-Resume.pdf")).size;
+  // One object for both titles, so the page's payload holds the projects and the site once.
+  const shell = { projects, site: { builtAt, resumeBytes, pages: otherPages("/") } };
 
   return (
-    <PhoneSwitch phone={<PhoneTitle name={PROFILE.name} />}>
-      <DeskTitle
-        world={worldProps(projects)}
-        header={headerProjects(projects)}
-        shell={{ projects, site: { builtAt, resumeBytes, pages: otherPages("/") } }}
-      />
+    <PhoneSwitch phone={<PhoneTitle name={PROFILE.name} shell={shell} />}>
+      <DeskTitle world={worldProps(projects)} header={headerProjects(projects)} shell={shell} />
     </PhoneSwitch>
   );
 }
