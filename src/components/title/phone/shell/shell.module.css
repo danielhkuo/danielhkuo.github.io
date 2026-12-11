@@ -45,6 +45,10 @@
   --mt-line: 1.4em;
   --bg: var(--panel-ink);
   --fg: var(--panel-on);
+  /* The theme's reset paints every p with the page's text colour, dark in light mode; on this dark ground it must be
+     the panel's own, as globals.css does for .ink-panel. */
+  --color-text-primary: var(--panel-on);
+  --color-text-secondary: var(--panel-on);
 
   position: relative;
   box-sizing: border-box;

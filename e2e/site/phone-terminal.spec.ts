@@ -68,6 +68,45 @@ test.describe("the phone's terminal", { tag: "@phone" }, () => {
     await expect(terminal(page).getByRole("textbox")).toBeVisible();
   });
 
+  test("every word in it is 17 px or more and at least 4.5:1 against its ground", async ({ page }) => {
+    await open(page);
+    const offers = terminal(page).getByRole("toolbar", { name: "Suggestions" });
+    await offers.getByRole("button", { name: "ls", exact: true }).click();
+    await offers.getByRole("button", { name: "help", exact: true }).click();
+    const words = await terminal(page).evaluate((root) => {
+      const parse = (c: string) => (c.match(/[\d.]+/g) ?? ["0", "0", "0"]).map(Number);
+      const lum = ([r, g, b]: number[]) => {
+        const f = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+      };
+      const ground = (el: Element | null) => {
+        for (let e = el; e; e = e.parentElement) {
+          const c = parse(getComputedStyle(e).backgroundColor);
+          if (c.length < 4 || c[3] > 0.5) return c;
+        }
+        return [255, 255, 255];
+      };
+      const out: { text: string; px: number; ratio: number }[] = [];
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        const text = (n.textContent ?? "").trim();
+        const el = n.parentElement;
+        if (!text || !el || el.getClientRects().length === 0) continue;
+        const style = getComputedStyle(el);
+        if (style.clipPath === "inset(50%)" || style.visibility === "hidden") continue;
+        const a = lum(parse(style.color));
+        const b = lum(ground(el));
+        out.push({ text, px: parseFloat(style.fontSize), ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) });
+      }
+      return out;
+    });
+    expect(words.length).toBeGreaterThan(20);
+    for (const w of words) {
+      expect(w.px, `"${w.text}"`).toBeGreaterThanOrEqual(17);
+      expect(w.ratio, `"${w.text}"`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   test("Back closes it, and the focus returns to the tile", async ({ page }) => {
     await open(page);
     await page.goBack();
