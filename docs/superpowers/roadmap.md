@@ -256,6 +256,11 @@ Last updated 2026-11-21.
     - WebKit, which loads the face of every element round the phone side, gets the system face there.
     - A loop frame costs 1.2 ms (p95) under 4× CPU throttle.
   - **Tests:** `e2e/site/phone-{weight,motion,terminal}.spec.ts` and the unit tests beside the code.
+- **Experience** (2026-12-11, `docs/experience`, Opus with Cursor, from the owner's LinkedIn). `EXPERIENCE` in
+  `content.ts` lists the roles, newest first: Two Sigma (incoming), the Computer Systems TA at Rice (COMP 321, 2027),
+  Goldman Sachs, YCSS 26, PROS and NASA SUITS. It is /minimal's first section, `~/experience.md` in the shell and an
+  Experience section in agents.md. The profile's Title and Previously rows follow the owner's headline: "Incoming
+  Software Engineer @ Two Sigma", previously "Goldman Sachs AWM, PROS".
 
 ## Next: the world comes alive
 
