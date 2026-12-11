@@ -154,13 +154,15 @@ test.describe("the title", () => {
     await expect(first.getByRole("link", { name: "Alpha" })).toHaveAttribute("href", "https://github.com/example/alpha");
   });
 
-  test("a phone opens its own title, with the minimal version first and preselected", { tag: "@phone" }, async ({ page }) => {
+  test("a phone opens its own title: Read leads to the minimal version, and the desktop title stays hidden", { tag: "@phone" }, async ({ page }) => {
     const size = page.viewportSize();
     test.skip(!size || size.width >= 700, "phones only");
     await page.goto("/");
-    const first = page.locator("[data-side=phone] a").first();
-    await expect(first).toBeVisible();
-    await expect(first).toHaveAttribute("href", "/minimal");
+    const read = page.locator("[data-side=phone] nav a").first();
+    await expect(read).toBeVisible();
+    await expect(read).toHaveText("Read");
+    await expect(read).toHaveAttribute("href", "/minimal");
+    await expect(page.locator("[data-side=phone] h1")).toHaveText("Daniel Kuo");
     await expect(page.locator("[data-title]")).toBeHidden();
   });
 });

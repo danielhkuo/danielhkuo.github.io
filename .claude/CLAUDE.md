@@ -56,6 +56,8 @@ They do not govern the game layer or the terminal-styled pages: the renderer, ti
 
 ## How we work
 
+The branch, commit and release strategy in full, with the reasons: `docs/development.md`.
+
 - **Roadmap.** `docs/superpowers/roadmap.md` is the one list of next steps, ideas and backlog. Update it in the same
   branch as the work that changes it.
 - **Branches.**

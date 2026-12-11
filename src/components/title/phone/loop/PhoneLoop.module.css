@@ -1,0 +1,25 @@
+/* The loop behind the phone title: the whole screen below the status bar, white until the still is drawn, which then
+   arrives with a hard cut. The canvas is set where the comparison set it: centred across, 40 % down. */
+
+.loop {
+  position: fixed;
+  inset: env(safe-area-inset-top, 0px) 0 0;
+  z-index: 0;
+  overflow: hidden;
+  background: #fff;
+  pointer-events: none;
+}
+
+.canvas {
+  position: absolute;
+  left: calc((100% - var(--w, 450px)) * 0.5);
+  top: calc((100% - var(--h, 924px)) * 0.4);
+  width: var(--w, 450px);
+  height: var(--h, 924px);
+  image-rendering: pixelated;
+  visibility: hidden;
+}
+
+.canvas[data-drawn] {
+  visibility: visible;
+}

@@ -1,0 +1,568 @@
+/* The phone shell's terminal. Loaded with PhoneShell, not with the title. The prompt is the last thing in a normally
+   scrolling document: nothing here is fixed or sticky, and nothing fades. Every word is 17 px and every button is at
+   least 48 px, with 8 px between targets (spec 2026-12-10, sections 6 and 7). Colours are the terminal's own ink. */
+
+.root {
+  --term-ansi-0: #000000;
+  --term-ansi-1: #c23621;
+  --term-ansi-2: #25bc24;
+  --term-ansi-3: #adad27;
+  --term-ansi-4: #492ee1;
+  --term-ansi-5: #d338d3;
+  --term-ansi-6: #33bbc8;
+  --term-ansi-7: #cbcccd;
+  --term-ansi-8: #818383;
+  --term-ansi-9: #fc391f;
+  --term-ansi-10: #31e722;
+  --term-ansi-11: #eaec23;
+  --term-ansi-12: #5833ff;
+  --term-ansi-13: #f935f8;
+  --term-ansi-14: #14f0f0;
+  --term-ansi-15: #e9ebeb;
+  --ansi-0: var(--term-ansi-0);
+  --ansi-1: var(--term-ansi-1);
+  --ansi-2: var(--term-ansi-2);
+  --ansi-3: var(--term-ansi-3);
+  --ansi-4: var(--term-ansi-4);
+  --ansi-5: var(--term-ansi-5);
+  --ansi-6: var(--term-ansi-6);
+  --ansi-7: var(--term-ansi-7);
+  --ansi-8: var(--term-ansi-8);
+  --ansi-9: var(--term-ansi-9);
+  --ansi-10: var(--term-ansi-10);
+  --ansi-11: var(--term-ansi-11);
+  --ansi-12: var(--term-ansi-12);
+  --ansi-13: var(--term-ansi-13);
+  --ansi-14: var(--term-ansi-14);
+  --ansi-15: var(--term-ansi-15);
+  --mt-title-fg: #ffff87;
+  --mt-title-bg: #5f5fd7;
+  --mt-heading: #00afff;
+  --mt-link: #00af5f;
+  --mt-code-fg: #ff5f5f;
+  --mt-code-bg: #262626;
+  --mt-cursor: #9d9d9d;
+  --mt-line: 1.4em;
+  --bg: var(--panel-ink);
+  --fg: var(--panel-on);
+  /* The theme's reset paints every p with the page's text colour, dark in light mode; on this dark ground it must be
+     the panel's own, as globals.css does for .ink-panel. */
+  --color-text-primary: var(--panel-on);
+  --color-text-secondary: var(--panel-on);
+
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-width: 100%;
+  overflow-x: clip;
+  background: var(--panel-ink);
+  color: var(--panel-on);
+  color-scheme: dark;
+  font-family: var(--font-mono-family), ui-monospace, monospace;
+  font-size: 17px;
+  line-height: 1.4;
+  font-variant-ligatures: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+.root *,
+.root *::before,
+.root *::after {
+  box-sizing: border-box;
+}
+
+/* The document scrolls. A classic scrollbar would steal the width the full-screen check measures, so it takes none. */
+:global(html:has(.mt-phone)),
+:global(html:has(.mt-phone) body) {
+  scrollbar-width: none;
+}
+
+:global(html:has(.mt-phone)::-webkit-scrollbar),
+:global(html:has(.mt-phone) body::-webkit-scrollbar) {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+/* The title's intro holds .nf-host back. This shell is not that header: its neofetch is on screen at once. */
+:global(html[data-intro="play"]) .root :global(.nf-face),
+:global(html[data-intro="play"]) .root :global(.nf-host),
+:global(html[data-intro="play"]) .root :global(.nf-table > *),
+:global(html[data-intro="play"]) .root :global(.nf-swatches) {
+  animation: none;
+  visibility: visible;
+}
+
+.title {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-right: max(8px, env(safe-area-inset-right, 0px));
+  padding-left: max(8px, env(safe-area-inset-left, 0px));
+}
+
+.heading {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.close {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid var(--panel-ink-2);
+  border-radius: 0;
+  background: transparent;
+  color: var(--panel-on);
+  font: inherit;
+  font-size: 17px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.close:active {
+  background: var(--panel-on);
+  color: var(--panel-ink);
+}
+
+.close:focus-visible {
+  outline: 2px solid var(--nf-title);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .close:hover {
+    background: var(--panel-on);
+    color: var(--panel-ink);
+  }
+}
+
+.root :global(p),
+.root :global(h2),
+.root :global(h3),
+.root :global(dl),
+.root :global(dd),
+.root :global(ul),
+.root :global(dt) {
+  margin: 0;
+  font: inherit;
+  font-size: 17px;
+  letter-spacing: inherit;
+}
+
+.root :global(.mt-session) {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0 max(16px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px))
+    max(16px, env(safe-area-inset-left, 0px));
+}
+
+/* For a screen reader, and for nothing else. Out of the flow, so the prompt stays the last thing. */
+.root :global(.mt-sr) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+  font-size: 17px;
+}
+
+.root :global(.mt-cmd),
+.root :global(.mt-line) {
+  font-size: 17px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.root :global(.mt-ps) {
+  font-size: 17px;
+  white-space: pre;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* user@host stays on neofetch. On the prompt it leaves too little room to type. */
+.root :global(.mt-ps-host) {
+  display: none;
+}
+
+.root :global(.mt-text-row) {
+  margin-bottom: 8px;
+  font-size: 17px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.root :global(.mt-text .tb) {
+  font-weight: 700;
+}
+
+.root :global(.mt-text .tu) {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.root :global(.mt-run),
+.root :global(.mt-offer),
+.root :global(.mt-quit),
+.root :global(.mt-enter) {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid var(--panel-ink-2);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 17px;
+  line-height: 1.2;
+  letter-spacing: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.root :global(.mt-run) {
+  max-width: 100%;
+  text-decoration: underline dotted;
+  text-underline-offset: 4px;
+  white-space: pre-wrap;
+}
+
+.root :global(.mt-run:active),
+.root :global(.mt-offer:active),
+.root :global(.mt-quit:active),
+.root :global(.mt-enter:active) {
+  background: var(--panel-on);
+  color: var(--panel-ink);
+}
+
+.root :global(.mt-run:focus-visible),
+.root :global(.mt-offer:focus-visible),
+.root :global(.mt-quit:focus-visible),
+.root :global(.mt-enter:focus-visible) {
+  outline: 2px solid var(--nf-title);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .root :global(.mt-run:hover),
+  .root :global(.mt-offer:hover),
+  .root :global(.mt-quit:hover),
+  .root :global(.mt-enter:hover) {
+    background: var(--panel-on);
+    color: var(--panel-ink);
+  }
+}
+
+.root :global(.mt-help) {
+  margin-bottom: var(--mt-line);
+  font-size: 17px;
+}
+
+.root :global(.mt-help-title) {
+  margin-bottom: 8px;
+  color: var(--panel-meta);
+  font-size: 17px;
+  text-transform: uppercase;
+}
+
+.root :global(.mt-help dl) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.root :global(.mt-help dd) {
+  margin: 4px 0 0;
+  color: var(--term-ansi-7);
+  font-size: 17px;
+}
+
+.root :global(.mt-help code),
+.root :global(.mt-line code),
+.root :global(.mt-doc code) {
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.root :global(.mt-grid) {
+  max-width: 100%;
+  margin: 0 0 var(--mt-line);
+  overflow-x: auto;
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+/* neofetch. The header's .nf-* rules do the layout; here, the sizes the bar asks for. */
+.root :global(.mt-nf) {
+  margin-top: 8px;
+  margin-bottom: var(--mt-line);
+  max-width: 100%;
+}
+
+.root :global(.nf-face-path),
+.root :global(.mt-name),
+.root :global(.nf-host),
+.root :global(.nf-table),
+.root :global(.nf-table dt),
+.root :global(.nf-table dd) {
+  font-size: 17px;
+}
+
+.root :global(.nf-face img) {
+  max-width: 100%;
+  height: auto;
+}
+
+.root :global(.mt-nf .nf-host) {
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--panel-ink-2);
+}
+
+.root :global(.mt-nf-contact) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.root :global(.mt-nf-contact a),
+.root :global(.mt-doc a) {
+  display: inline-flex;
+  align-items: center;
+  min-width: 48px;
+  min-height: 48px;
+  font-size: 17px;
+}
+
+.root :global(.mt-doc) {
+  max-width: 100%;
+  margin-block: var(--mt-line);
+  font-size: 17px;
+}
+
+.root :global(.mt-doc > * + *) {
+  margin-top: var(--mt-line);
+}
+
+.root :global(.mt-doc h2),
+.root :global(.mt-doc h3) {
+  font-weight: 700;
+}
+
+.root :global(.mt-doc-title span) {
+  padding: 0 1ch;
+  background: var(--mt-title-bg);
+  color: var(--mt-title-fg);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.root :global(.mt-doc-heading) {
+  color: var(--mt-heading);
+}
+
+.root :global(.mt-doc a) {
+  color: var(--mt-link);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+
+.root :global(.mt-doc .mt-doc-title a),
+.root :global(.mt-doc .mt-doc-heading a) {
+  color: inherit;
+}
+
+.root :global(.mt-doc ul) {
+  margin-bottom: 0;
+  padding-left: 2ch;
+  list-style: "• ";
+}
+
+.root :global(.mt-doc code),
+.root :global(.mt-doc .mt-run) {
+  padding: 0 12px;
+  background: var(--mt-code-bg);
+  color: var(--mt-code-fg);
+}
+
+.root :global(.mt-offers) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  padding-bottom: 8px;
+}
+
+.root :global(.mt-offer) {
+  flex: none;
+  white-space: pre;
+}
+
+/* The prompt row is the last thing in the document. Its text is 17 px, so Safari does not zoom it. */
+.root :global(.mt-form) {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  font-size: 17px;
+  cursor: text;
+}
+
+.root :global(.mt-label) {
+  display: flex;
+  flex: none;
+  align-items: center;
+  align-self: stretch;
+  min-height: 48px;
+  font-size: 17px;
+  cursor: text;
+}
+
+.root :global(.mt-inputwrap) {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.root :global(.mt-input) {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  color: var(--panel-on);
+  font: inherit;
+  font-size: 17px;
+  letter-spacing: inherit;
+  appearance: none;
+  caret-color: transparent;
+}
+
+.root :global(.mt-input:focus-visible) {
+  outline: none;
+}
+
+.root :global(.mt-ghost) {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  color: var(--panel-meta);
+  font-size: 17px;
+  white-space: pre;
+  pointer-events: none;
+}
+
+.root :global(.mt-typed) {
+  color: transparent;
+}
+
+.root :global(.mt-cursor) {
+  position: relative;
+  z-index: 3;
+  background: var(--mt-cursor);
+  color: var(--panel-ink);
+}
+
+.root :global(.mt-form:not(:focus-within) .mt-cursor) {
+  background: transparent;
+  color: var(--panel-meta);
+  box-shadow: inset 0 0 0 1px var(--mt-cursor);
+}
+
+.root :global(.mt-long .mt-ghost) {
+  display: none;
+}
+
+.root :global(.mt-long .mt-input) {
+  caret-color: auto;
+}
+
+.root :global(.mt-enter[hidden]) {
+  display: none;
+}
+
+/* A full-screen program takes the prompt's place. Only its height follows the keyboard. */
+.root :global(.mt-screen) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+  height: min(70dvh, var(--mt-vvh, 70dvh));
+  min-height: 160px;
+  margin: var(--mt-line) 0 var(--mt-keyboard, 0px);
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+.root :global(.mt-screen .term-body) {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.root :global(.mt-screen .term-hidden-input) {
+  top: 0;
+  bottom: auto;
+  font-size: 17px;
+}
+
+.root :global(.mt-screen-bar) {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+  font-size: 17px;
+  white-space: nowrap;
+}
+
+.root :global(.mt-screen-bar > span) {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 17px;
+  text-overflow: ellipsis;
+}

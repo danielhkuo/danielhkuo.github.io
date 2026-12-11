@@ -3,12 +3,11 @@ import path from "node:path";
 import type { Metadata } from "next";
 import PhoneTitle from "@/components/title/phone/PhoneTitle";
 import PhoneSwitch from "@/components/title/phone/PhoneSwitch";
-import { PHONE_DEFAULT, PHONE_TAGLINE, phoneEntries } from "@/components/title/phone/copy";
 import { headerProjects } from "@/components/headerProjects";
-import Title from "@/components/title/Title";
+import { PROFILE } from "@/components/terminal/content";
+import DeskTitle from "@/components/title/DeskTitle";
 import { loadProjects } from "@/lib/projects";
 import { otherPages } from "@/lib/site-content";
-import { startBytes } from "./world/startBytes";
 import { worldProps } from "./world/worldProps";
 
 export const metadata: Metadata = {
@@ -23,14 +22,12 @@ export default async function Home() {
   const projects = await loadProjects();
   const builtAt = new Date().toISOString();
   const resumeBytes = statSync(path.join(process.cwd(), "public", "Daniel-Kuo-Resume.pdf")).size;
+  // One object for both titles, so the page's payload holds the projects and the site once.
+  const shell = { projects, site: { builtAt, resumeBytes, pages: otherPages("/") } };
 
   return (
-    <PhoneSwitch phone={<PhoneTitle entries={phoneEntries(startBytes() / 1_000_000)} tagline={PHONE_TAGLINE} selected={PHONE_DEFAULT} />}>
-      <Title
-        world={worldProps(projects)}
-        header={headerProjects(projects)}
-        shell={{ projects, site: { builtAt, resumeBytes, pages: otherPages("/") } }}
-      />
+    <PhoneSwitch phone={<PhoneTitle name={PROFILE.name} shell={shell} />}>
+      <DeskTitle world={worldProps(projects)} header={headerProjects(projects)} shell={shell} />
     </PhoneSwitch>
   );
 }
