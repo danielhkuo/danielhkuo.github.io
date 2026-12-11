@@ -320,7 +320,8 @@
   }
 }
 
-/* Leaving: the tapped tile's ink grows to the screen in three hard steps (leave.ts). */
+/* Leaving: the tapped tile's ink grows to the screen in three hard steps (leave.ts). It holds the tile's own box for
+   the first 50 ms, so the tile turns plain ink in place, then a third of the way, two thirds, and the whole screen. */
 
 .growth {
   position: fixed;
@@ -328,7 +329,7 @@
   z-index: 10;
   background: #1c1917;
   clip-path: inset(0);
-  animation: grow 150ms steps(3, start) both;
+  animation: grow 150ms steps(3, end) both;
   pointer-events: none;
 }
 
@@ -412,15 +413,18 @@
     padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
   }
 
+  /* A grid cell stretches what it holds: the plates hug their words, as they do upright. */
   .name {
     grid-column: 1;
     grid-row: 1;
+    justify-self: start;
     font-size: 40px;
   }
 
   .blurb {
     grid-column: 1;
     grid-row: 2;
+    justify-self: start;
   }
 
   .nav {

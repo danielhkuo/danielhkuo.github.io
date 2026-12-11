@@ -4,8 +4,9 @@
 // with living-ascii (https://github.com/yusen-dev/living-ascii, MIT, © 2026 Yusen) from a frame of the site's world;
 // the colour solve in loop.ts is ported from its ascii.js.
 //
-// The still is the loop's first frame, drawn from a 38 KB file. The motion, frames 1 to 95, comes after `load` and a
-// quiet second, and never under reduced motion. With Save-Data, or without DecompressionStream, neither is fetched
+// The still is the loop's first frame, drawn from a 38 KB file; on the first load in a tab it cuts in once the
+// title's arrival has landed. The motion, frames 1 to 95, comes after `load` and a quiet second, and never under
+// reduced motion. With Save-Data, or without DecompressionStream, neither is fetched
 // and the page is white behind its plates. Nothing is fetched where the phone title is not on screen (a desktop holds
 // it hidden). The player paints only changed cells that the screen shows and the plates leave bare, wakes once per loop
 // frame, and stops while the page is hidden.
@@ -58,6 +59,28 @@ function quiet(signal: AbortSignal): Promise<void> {
 }
 
 type Painter = ReturnType<typeof painter>;
+
+/**
+ * Shows the drawn canvas with a hard cut: at once, or, while the title is still arriving (the head script's
+ * data-intro), once its last plate has landed, so the world appears once and never behind a moving plate.
+ */
+function reveal(canvas: HTMLCanvasElement, signal: AbortSignal): void {
+  const html = document.documentElement;
+  const show = () => {
+    canvas.dataset.drawn = "";
+  };
+  if (html.dataset.intro !== "play") {
+    show();
+    return;
+  }
+  const watch = new MutationObserver(() => {
+    if (html.dataset.intro === "play") return;
+    watch.disconnect();
+    show();
+  });
+  watch.observe(html, { attributes: true, attributeFilter: ["data-intro"] });
+  signal.addEventListener("abort", () => watch.disconnect(), { once: true });
+}
 
 /** CSS px to a glyph pixel: whole device pixels, and the fewest that cover the screen (two or more held sideways). */
 function scaleFor(cols: number, rows: number): number {
@@ -169,7 +192,7 @@ export default function PhoneLoop() {
       const paint = painter(still, image.data);
       paint.paint(still.first);
       ctx.putImageData(image, 0, 0);
-      canvas.dataset.drawn = "";
+      reveal(canvas, ended.signal);
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       await quiet(ended.signal);
       if (gone) return;

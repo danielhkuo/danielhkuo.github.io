@@ -1,7 +1,7 @@
 // Leaving the phone title: the tapped tile's ink grows to fill the screen in hard steps while the next page loads
 // (spec 2026-12-10, section 0). These are the growth's pure parts; PhoneTitle.module.css draws it.
 
-/** Three steps, 50 ms apart: the tile, then a third of the way, two thirds, the whole screen. */
+/** Three steps, 50 ms apart: the tile's box, then a third of the way, two thirds, and the whole screen at 150 ms. */
 export const GROW_STEPS = 3;
 export const GROW_MS = 150;
 

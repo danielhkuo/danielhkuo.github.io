@@ -33,8 +33,6 @@ const Shell = lazy(loadShell);
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** How long the arrival takes, with room to spare (PhoneTitle.module.css: the last rise ends at 570 ms). */
-const ARRIVAL_MS = 700;
 
 // The press: the CSS styles [data-down].
 const press = {
@@ -77,28 +75,41 @@ function TileFace({ tile }: { tile: PhoneTile }) {
 
 export default function PhoneTitle({
   name,
-  shell: term,
+  shell,
 }: {
   name: string;
-  // `shell` is already the open flag below. The prop keeps its name for the page.
+  /** What the terminal shows: the projects and the site, the same object the desktop title is given. */
   shell: { projects: Project[]; site: SiteInfo };
 }) {
   // The growth over the page while it leaves, from the tapped tile's box; none at rest.
   const [growth, setGrowth] = useState<Insets | null>(null);
-  // The terminal, open full screen in the title's place.
-  const [shell, setShell] = useState(false);
-  const opening = useRef(0);
+  // The terminal, open full screen in the title's place, and whether it opens when the growth has filled the screen.
+  const [terminal, setTerminal] = useState(false);
+  const opening = useRef(false);
+  const fallback = useRef(0);
   const terminalTile = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
 
-  // The arrival plays once a page: once it is over the head script's flag comes off, so the title coming back after the
-  // terminal stands still. Only where the title shows: a desktop's own intro reads the same flag.
+  // The arrival plays once a page. When its last rise lands (the agents link's), the head script's flag comes off: the
+  // loop's still waits for that before it cuts in, and the title coming back after the terminal stands still. Only
+  // where the title shows, since a desktop's own intro reads the same flag.
   const root = useRef<HTMLElement>(null);
+  const last = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
     const html = document.documentElement;
-    if (html.dataset.intro !== "play" || !root.current || root.current.getClientRects().length === 0) return;
-    const done = window.setTimeout(() => delete html.dataset.intro, ARRIVAL_MS);
-    return () => window.clearTimeout(done);
+    const agents = last.current;
+    if (html.dataset.intro !== "play" || !agents || !root.current || root.current.getClientRects().length === 0) return;
+    const landed = () => delete html.dataset.intro;
+    // The page may have come alive after the arrival was over.
+    if (agents.getAnimations().every((a) => a.playState === "finished")) {
+      landed();
+      return;
+    }
+    const end = (e: AnimationEvent) => {
+      if (e.target === agents) landed();
+    };
+    agents.addEventListener("animationend", end);
+    return () => agents.removeEventListener("animationend", end);
   }, []);
 
   // Back from the next page through the bfcache shows the title as it was left, so the growth comes off.
@@ -113,8 +124,9 @@ export default function PhoneTitle({
   // Opening the terminal pushed a history entry, so Back closes it, as its own Close does (by going back).
   useEffect(() => {
     const back = () => {
-      window.clearTimeout(opening.current);
-      setShell(false);
+      opening.current = false;
+      window.clearTimeout(fallback.current);
+      setTerminal(false);
       setGrowth(null);
     };
     window.addEventListener("popstate", back);
@@ -123,37 +135,48 @@ export default function PhoneTitle({
 
   // When the terminal closes, the focus goes back to its tile.
   useEffect(() => {
-    if (shell) {
+    if (terminal) {
       wasOpen.current = true;
       return;
     }
     if (!wasOpen.current) return;
     wasOpen.current = false;
     terminalTile.current?.focus();
-  }, [shell]);
+  }, [terminal]);
 
   const grow = (e: MouseEvent<HTMLElement>) => {
     if (!plainClick(e) || reducedMotion()) return;
     setGrowth(insetsOf(e.currentTarget.getBoundingClientRect(), window.innerWidth, window.innerHeight));
   };
 
-  const openShell = (e: MouseEvent<HTMLElement>) => {
+  // The terminal takes the screen once the ink has filled it: on the growth's last step, or a beat after it should
+  // have come.
+  const fill = () => {
+    if (!opening.current) return;
+    opening.current = false;
+    window.clearTimeout(fallback.current);
+    setTerminal(true);
+  };
+
+  const openTerminal = (e: MouseEvent<HTMLElement>) => {
     void loadShell();
+    // Whatever was left of the arrival is over: the title that comes back after the terminal stands still.
+    delete document.documentElement.dataset.intro;
     window.history.pushState({ ...window.history.state, phoneShell: true }, "");
     if (reducedMotion()) {
-      setShell(true);
+      setTerminal(true);
       return;
     }
     grow(e);
-    // The terminal takes the screen once the ink has filled it.
-    opening.current = window.setTimeout(() => setShell(true), GROW_MS);
+    opening.current = true;
+    fallback.current = window.setTimeout(fill, GROW_MS + 100);
   };
 
-  if (shell) {
+  if (terminal) {
     return (
       <main className={styles.shell}>
         <Suspense fallback={<div className={styles.ink} aria-hidden="true" />}>
-          <Shell onClose={() => window.history.back()} projects={term.projects} site={term.site} />
+          <Shell onClose={() => window.history.back()} projects={shell.projects} site={shell.site} />
         </Suspense>
       </main>
     );
@@ -188,7 +211,7 @@ export default function PhoneTitle({
                 className={styles.tile}
                 data-tile={tile.id}
                 data-plate=""
-                onClick={openShell}
+                onClick={openTerminal}
                 {...press}
               >
                 <TileFace tile={tile} />
@@ -218,11 +241,13 @@ export default function PhoneTitle({
             <span className={styles.worldSmall}>{COPY.world.small}</span>
           </span>
         </a>
-        <a href={COPY.agents.href} className={styles.agents} data-plate="" {...press}>
+        <a ref={last} href={COPY.agents.href} className={styles.agents} data-plate="" {...press}>
           {COPY.agents.label}
         </a>
       </nav>
-      {growth ? <div className={styles.growth} style={growthStyle} aria-hidden="true" data-growth="" /> : null}
+      {growth ? (
+        <div className={styles.growth} style={growthStyle} aria-hidden="true" data-growth="" onAnimationEnd={fill} />
+      ) : null}
     </main>
   );
 }

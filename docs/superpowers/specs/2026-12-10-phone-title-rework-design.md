@@ -56,14 +56,17 @@ How the page gets there:
 - **The still is the loop's own first frame**, drawn from data. `public/title/loop-still.bin` holds the header, the glyph
   masks, every cell's colour and frame 0 (within 60 KB). `public/title/loop-motion.bin` holds frames 1 to 95 as deltas
   (within 450 KB). The PNG still goes.
-  - The still is preloaded for phones only: a `preload` link whose `media` is the phone query.
+  - The still is fetched as soon as the title's code runs on a phone, not by a `preload` link, which could not honour
+    Save-Data; nothing is fetched where the title is hidden (a desktop holds it). [Call]
   - Without JavaScript, or without `DecompressionStream`, the page is white behind its plates. [Call] Before this
     amendment the still was a 267 KB image; `/minimal` is the page for no-JS visitors.
 - **The desktop title loads only where it shows** (`DeskTitle.tsx`). The server still renders it whole, so a desktop's
   first paint is unchanged. Its code is fetched only when the phone query does not match, or stops matching. On a
   phone its HTML stays hidden and is never hydrated.
 - **Phones don't fetch the desktop's fonts or headshot.** After the build, `/`'s font and image preloads get the
-  desktop query as their `media`. Desktops preload exactly as before.
+  desktop query as their `media`. Desktops preload exactly as before. The header's headshot is lazy, with its own
+  desktop-only preload. WebKit loads the face of every element round the phone side, words or none (the theme's
+  `display: contents` wrapper too), so on a phone those elements are set in the system's face.
 - **The phone title imports nothing from the terminal or the world.** The terminal's phone view is fetched on the first
   tap of Terminal.
 
@@ -76,6 +79,9 @@ How the page gets there:
 - It stops while the page is hidden.
 - It starts after `load` and a quiet second.
 - The loop starts below the top safe area, as section 5.2 says.
+- A glyph pixel is a whole number of device pixels. Where 450 × 924 cannot cover the screen (a phone held sideways),
+  it is drawn two or more times larger, so it still fills the screen edge to edge. [Call]
+- The arrival plays once a page: the title coming back after the terminal stands still.
 
 ## 1. Why
 
