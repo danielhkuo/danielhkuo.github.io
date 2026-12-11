@@ -44,12 +44,16 @@ function allowed(): boolean {
 // On a phone the still is fetched as soon as this code runs, before the page hydrates.
 if (typeof window !== "undefined" && allowed() && window.matchMedia(PHONE_QUERY).matches) void getStill().catch(() => undefined);
 
-/** Resolves after `load` and a quiet second. */
-function quiet(): Promise<void> {
+/** Resolves after `load` and a quiet second; never, once `signal` aborts. */
+function quiet(signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
-    const wait = () => window.setTimeout(resolve, QUIET_MS);
+    let timer = 0;
+    const wait = () => {
+      timer = window.setTimeout(resolve, QUIET_MS);
+    };
     if (document.readyState === "complete") wait();
-    else window.addEventListener("load", wait, { once: true });
+    else window.addEventListener("load", wait, { once: true, signal });
+    signal.addEventListener("abort", () => window.clearTimeout(timer), { once: true });
   });
 }
 
@@ -140,6 +144,7 @@ export default function PhoneLoop() {
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas || !allowed()) return;
+    const ended = new AbortController();
     let gone = false;
     let playing: ReturnType<typeof play> | null = null;
     const scale = { px: 1 };
@@ -159,14 +164,14 @@ export default function PhoneLoop() {
       canvas.width = still.cols * CELL_W;
       canvas.height = still.rows * CELL_H;
       fit();
-      window.addEventListener("resize", fit);
+      window.addEventListener("resize", fit, { signal: ended.signal });
       const image = ctx.createImageData(canvas.width, canvas.height);
       const paint = painter(still, image.data);
       paint.paint(still.first);
       ctx.putImageData(image, 0, 0);
       canvas.dataset.drawn = "";
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      await quiet();
+      await quiet(ended.signal);
       if (gone) return;
       const frames = await getFrames(still);
       if (gone) return;
@@ -182,12 +187,12 @@ export default function PhoneLoop() {
       return true;
     };
     const change = () => void begin();
-    if (!begin()) query.addEventListener("change", change);
+    if (!begin()) query.addEventListener("change", change, { signal: ended.signal });
 
+    // Every listener above ends with the signal.
     return () => {
       gone = true;
-      query.removeEventListener("change", change);
-      window.removeEventListener("resize", fit);
+      ended.abort();
       playing?.stop();
     };
   }, []);

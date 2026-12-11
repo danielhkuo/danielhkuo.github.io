@@ -1,7 +1,7 @@
 // The phone title's two symbols, as the site has drawn them before: the old flower and the turn of the phone.
 
 /** A true quatrefoil about (cx, cy): four equal lobes of radius r, meeting in cusps. */
-export function foilPath(cx: number, cy: number, r: number): string {
+function foilPath(cx: number, cy: number, r: number): string {
   const arc = (x: number, y: number) => `A${r} ${r} 0 1 1 ${cx + x} ${cy + y}`;
   return `M${cx - r} ${cy - r}${arc(r, -r)}${arc(r, r)}${arc(-r, r)}${arc(-r, -r)}Z`;
 }
