@@ -5,7 +5,7 @@ import PhoneTitle from "@/components/title/phone/PhoneTitle";
 import PhoneSwitch from "@/components/title/phone/PhoneSwitch";
 import { PHONE_DEFAULT, PHONE_TAGLINE, phoneEntries } from "@/components/title/phone/copy";
 import { headerProjects } from "@/components/headerProjects";
-import Title from "@/components/title/Title";
+import DeskTitle from "@/components/title/DeskTitle";
 import { loadProjects } from "@/lib/projects";
 import { otherPages } from "@/lib/site-content";
 import { startBytes } from "./world/startBytes";
@@ -26,7 +26,7 @@ export default async function Home() {
 
   return (
     <PhoneSwitch phone={<PhoneTitle entries={phoneEntries(startBytes() / 1_000_000)} tagline={PHONE_TAGLINE} selected={PHONE_DEFAULT} />}>
-      <Title
+      <DeskTitle
         world={worldProps(projects)}
         header={headerProjects(projects)}
         shell={{ projects, site: { builtAt, resumeBytes, pages: otherPages("/") } }}
