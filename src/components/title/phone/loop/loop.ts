@@ -136,9 +136,13 @@ function pack(r: number, g: number, b: number): number {
 
 /**
  * Paints cells into `rgba` (cols * 5 pixels wide). A cell keeps the glyph it was drawn with, starting as none, so
- * a call paints only cells whose glyph changed and that lie in the region. Cells left outside stay for later.
+ * a call paints only cells whose glyph changed, that lie in the region, and that `skip` (one byte a cell, non-zero
+ * for a cell hidden under something opaque) leaves out. Cells left out stay for later.
  */
-export function painter(still: Still, rgba: Uint8ClampedArray): { paint(frame: Uint8Array, region?: Region): number } {
+export function painter(
+  still: Still,
+  rgba: Uint8ClampedArray,
+): { paint(frame: Uint8Array, region?: Region, skip?: Uint8Array): number } {
   const cells = still.cols * still.rows;
   const masks = still.masks;
   const colour = still.colour;
@@ -159,7 +163,7 @@ export function painter(still: Still, rgba: Uint8ClampedArray): { paint(frame: U
   const rows = still.rows;
 
   return {
-    paint(frame: Uint8Array, region?: Region): number {
+    paint(frame: Uint8Array, region?: Region, skip?: Uint8Array): number {
       const x0 = Math.max(0, region ? region.x0 : 0);
       const y0 = Math.max(0, region ? region.y0 : 0);
       const x1 = Math.min(cols, region ? region.x1 : cols);
@@ -169,7 +173,7 @@ export function painter(still: Still, rgba: Uint8ClampedArray): { paint(frame: U
         for (let col = x0; col < x1; col++) {
           const i = row * cols + col;
           const glyph = frame[i];
-          if (glyph === drawn[i] || glyph >= glyphs) continue;
+          if (glyph === drawn[i] || glyph >= glyphs || (skip !== undefined && skip[i] !== 0)) continue;
           const c = i * 3;
           solveInto(colour[c] / 255, colour[c + 1] / 255, colour[c + 2] / 255, covers[glyph], solved);
           const stroke = pack(channel(solved[0]), channel(solved[1]), channel(solved[2]));
@@ -188,4 +192,46 @@ export function painter(still: Still, rgba: Uint8ClampedArray): { paint(frame: U
       return painted;
     },
   };
+}
+
+/** A box in CSS px. */
+export interface Box {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/**
+ * The cells of a canvas that a viewport `width` by `height` shows. The canvas's top left is at (`left`, `top`), and a
+ * glyph pixel is `px` CSS px.
+ */
+export function visibleRegion(left: number, top: number, width: number, height: number, cols: number, rows: number, px: number): Region {
+  const cw = CELL_W * px;
+  const ch = CELL_H * px;
+  return {
+    x0: Math.max(0, Math.floor(-left / cw)),
+    y0: Math.max(0, Math.floor(-top / ch)),
+    x1: Math.min(cols, Math.ceil((width - left) / cw)),
+    y1: Math.min(rows, Math.ceil((height - top) / ch)),
+  };
+}
+
+/**
+ * The cells hidden under opaque boxes, one byte a cell: those wholly inside a box, less `margin` cells all round, so
+ * a box that shrinks a little (a pressed tile) never shows a cell left unpainted. Boxes are relative to the canvas's
+ * top left, and a glyph pixel is `px` CSS px.
+ */
+export function coverMask(boxes: readonly Box[], cols: number, rows: number, px: number, margin: number): Uint8Array {
+  const mask = new Uint8Array(cols * rows);
+  const cw = CELL_W * px;
+  const ch = CELL_H * px;
+  for (const box of boxes) {
+    const x0 = Math.max(0, Math.ceil(box.left / cw) + margin);
+    const y0 = Math.max(0, Math.ceil(box.top / ch) + margin);
+    const x1 = Math.min(cols, Math.floor(box.right / cw) - margin);
+    const y1 = Math.min(rows, Math.floor(box.bottom / ch) - margin);
+    for (let y = y0; y < y1; y++) mask.fill(1, y * cols + x0, y * cols + Math.max(x0, x1));
+  }
+  return mask;
 }

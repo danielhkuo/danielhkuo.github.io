@@ -19,6 +19,7 @@ import {
 } from "react";
 import { COPY, TILES, type PhoneTile } from "./copy";
 import { GROW_MS, insetsOf, plainClick, type Insets } from "./leave";
+import PhoneLoop from "./loop/PhoneLoop";
 import { Flower, Turn } from "./symbols";
 import styles from "./PhoneTitle.module.css";
 
@@ -147,6 +148,7 @@ export default function PhoneTitle({ name }: { name: string }) {
 
   return (
     <main className={styles.root}>
+      <PhoneLoop />
       <h1 className={styles.name} data-plate="">
         {name}
       </h1>

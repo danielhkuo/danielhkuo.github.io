@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
 import { test } from "node:test";
 import { inflateRawSync } from "node:zlib";
-import { CELL_H, CELL_W, painter, readMotion, readStill, solve, splitLoop } from "./loop.ts";
+import { CELL_H, CELL_W, coverMask, painter, readMotion, readStill, solve, splitLoop, visibleRegion } from "./loop.ts";
 
 // A tiny loop to test against: 3 × 2 cells, 4 frames at 12 fps, 3 glyphs. Glyph 0 is blank, glyph 1 inks the cell's
 // top-left pixel, glyph 2 inks its whole top row.
@@ -118,6 +118,40 @@ test("the painter leaves cells outside its region for later, and paints them onc
   assert.equal(rgba[(0 * COLS * CELL_W + CELL_W) * 4 + 3], 0, "cell 1 is not painted yet");
   // The whole grid: the four cells left out before, and nothing twice.
   assert.equal(p.paint(Uint8Array.from(FRAMES[0])), 4);
+});
+
+test("the painter leaves cells it is told to skip, and paints them once they are not", () => {
+  const s = readStill(still());
+  const rgba = new Uint8ClampedArray(COLS * CELL_W * ROWS * CELL_H * 4);
+  const p = painter(s, rgba);
+  const skip = new Uint8Array(N);
+  skip[1] = 1;
+  skip[4] = 1;
+  assert.equal(p.paint(Uint8Array.from(FRAMES[0]), undefined, skip), N - 2);
+  assert.equal(p.paint(Uint8Array.from(FRAMES[0])), 2);
+});
+
+test("the visible region: the cells a viewport shows of a canvas set partly off it", () => {
+  // The shipped grid, 450 x 924 glyph px at 1 CSS px each, on a 402 x 874 screen, as the page places it.
+  assert.deepEqual(visibleRegion(-24, -20, 402, 874, 90, 132, 1), { x0: 4, y0: 2, x1: 86, y1: 128 });
+  // At 2 CSS px a glyph pixel the cells are 10 x 14.
+  assert.deepEqual(visibleRegion(0, 0, 100, 140, 90, 132, 2), { x0: 0, y0: 0, x1: 10, y1: 10 });
+});
+
+test("the cover mask holds the cells wholly under a box, less a margin", () => {
+  // A 10 x 10 grid of 5 x 7 cells; a box from (10, 14) to (40, 56) wholly holds cells x 2..7, y 2..7.
+  const mask = coverMask([{ left: 10, top: 14, right: 40, bottom: 56 }], 10, 10, 1, 0);
+  const at = (x: number, y: number) => mask[y * 10 + x];
+  assert.equal(at(2, 2), 1);
+  assert.equal(at(7, 7), 1);
+  assert.equal(at(1, 2), 0);
+  assert.equal(at(8, 7), 0);
+  assert.equal([...mask].filter(Boolean).length, 36);
+  // A cell's width in from each side.
+  const inner = coverMask([{ left: 10, top: 14, right: 40, bottom: 56 }], 10, 10, 1, 1);
+  assert.equal([...inner].filter(Boolean).length, 16);
+  // A box narrower than its margins hides nothing.
+  assert.equal([...coverMask([{ left: 10, top: 14, right: 20, bottom: 28 }], 10, 10, 1, 2)].filter(Boolean).length, 0);
 });
 
 test("the shipped loop: 90 × 132 cells, 96 frames at 12 fps, a still within 60 KB and motion within 450 KB", () => {
